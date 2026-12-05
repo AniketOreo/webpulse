@@ -73,6 +73,40 @@ const LABELS = {
   compute: { server: 'Server', 'server-warm': 'Server · Web Worker warmed up', local: 'Web Worker (on device)' },
 } as const;
 
+const PLAIN = {
+  prefetch: { lazy: 'Loads things when you open them', aggressive: 'Saving what you will need next', critical: 'Only what is on screen', none: 'Saved copies only' },
+  api: {
+    direct: 'Sends right away, keeps a backup if it fails',
+    'direct-no-queue': 'Sends right away, no backup if it fails',
+    'defer-background': 'Important things first, extras wait',
+    queue: 'Saves your changes here first, sends when it can',
+    outbox: 'Keeping your changes safe on this device',
+    failing: 'Failing, and nothing is kept',
+  },
+  media: { hd: 'Full quality', md: 'Medium quality', ld: 'Small and fast' },
+  cache: {
+    'network-only': 'Always asks the server',
+    'network-first': 'Asks the server, saved copy as backup',
+    'stale-while-revalidate': 'Saved copy at once, refreshed quietly',
+    'cache-first': 'Saved copies first',
+    'cache-only': 'Saved copies only',
+  },
+  compute: { server: 'On the server', 'server-warm': 'On the server, this device ready to take over', local: 'On this device' },
+} as const;
+
+/** The same seven dimensions in everyday words, for the Simple view. */
+export function describePolicyPlain(p: Policy, state: NetState) {
+  return [
+    { dim: 'Loading content', value: PLAIN.prefetch[p.prefetch] },
+    { dim: 'Sending your changes', value: PLAIN.api[p.api] },
+    { dim: 'Checking for updates', value: p.syncEvery ? `Every ${p.syncEvery} seconds${p.syncEvery > 3 ? ', only what changed' : ''}` : 'Paused until signal returns' },
+    { dim: 'Photo quality', value: state === 'OFFLINE' && p.cache === 'cache-only' ? 'Whatever is already saved' : PLAIN.media[p.media] },
+    { dim: 'Upload size', value: p.compress ? (p.trim ? 'Shrunk to about a tenth' : 'Shrunk to about a third') : 'Normal size' },
+    { dim: 'Saved copies', value: PLAIN.cache[p.cache] },
+    { dim: 'Heavy work runs', value: PLAIN.compute[p.compute] },
+  ];
+}
+
 export function describePolicy(p: Policy, state: NetState) {
   return [
     { dim: 'Resource loading', value: LABELS.prefetch[p.prefetch] },

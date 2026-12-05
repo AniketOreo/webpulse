@@ -31,7 +31,10 @@ export interface Detail {
   source?: 'network' | 'cache';
 }
 
+export type View = 'simple' | 'technical';
+
 export interface AppState {
+  view: View;
   mode: Mode;
   scenarioId: string;
   speed: number;
@@ -75,6 +78,7 @@ const loadResults = (): BenchResult[] => {
 };
 
 export const store = createStore<AppState>({
+  view: (typeof localStorage !== 'undefined' && localStorage.getItem('webpulse-view') === 'technical') ? 'technical' : 'simple',
   mode: 'predictive',
   scenarioId: 'tunnel',
   speed: 1,
@@ -128,8 +132,8 @@ const scriptDone = new Set<number>();
 let scriptCount = 0;
 let logId = 0;
 
-function log(text: string, kind: LogEntry['kind'] = 'info') {
-  const entry: LogEntry = { id: ++logId, t: Math.floor(engineT), text, kind };
+function log(text: string, kind: LogEntry['kind'] = 'info', plain?: string) {
+  const entry: LogEntry = { id: ++logId, t: Math.floor(engineT), text, kind, plain };
   store.set((s) => ({ log: [entry, ...s.log].slice(0, 120) }));
 }
 
@@ -250,26 +254,26 @@ function onStateChange(prev: NetState, next: NetState, pred: Prediction) {
   if (mode === 'predictive') {
     if (next === 'AT_RISK' && prev === 'GOOD') {
       const eta = pred.eta != null && pred.eta > 0 ? `in ~${Math.max(1, Math.round(pred.eta))}s` : `within ${pred.horizon}s`;
-      log(`Predictor: degradation likely ${eta} (p = ${pred.p.toFixed(2)}) → AT_RISK`, 'risk');
-      log('Cache strategy → stale-while-revalidate', 'act');
-      log('Background requests deferred · sync every 8s, deltas only', 'act');
-      log('Compression on: gzip for payloads > 1 KB', 'act');
-      log('Media quality → 480p for new images', 'act');
+      log(`Predictor: degradation likely ${eta} (p = ${pred.p.toFixed(2)}) → AT_RISK`, 'risk', `Signal is getting worse. Trouble expected ${eta}.`);
+      log('Cache strategy → stale-while-revalidate', 'act', 'Showing saved copies first, refreshing them quietly.');
+      log('Background requests deferred · sync every 8s, deltas only', 'act', 'Holding back unimportant traffic and checking for updates less often.');
+      log('Compression on: gzip for payloads > 1 KB', 'act', 'Shrinking uploads so they need less signal.');
+      log('Media quality → 480p for new images', 'act', 'Loading lighter photos from now on.');
       compute.warm();
-      log('Web Worker warmed up for on-device compute', 'act');
+      log('Web Worker warmed up for on-device compute', 'act', 'Getting ready to do the number-crunching on this device.');
       if (!prefetchedEpisode) {
         prefetchedEpisode = true;
         void prefetch();
       }
     } else if (next === 'AT_RISK') {
-      log('Recovering: staying cautious until the forecast clears', 'risk');
+      log('Recovering: staying cautious until the forecast clears', 'risk', 'Signal is improving. Staying careful a little longer.');
     } else if (next === 'DEGRADED') {
-      log(`${prev} → DEGRADED: media 240p · cache-first · writes via outbox`, 'bad');
+      log(`${prev} → DEGRADED: media 240p · cache-first · writes via outbox`, 'bad', 'Signal is weak. Using small photos and saving your changes on the device first.');
       compute.warm();
     } else if (next === 'OFFLINE') {
-      log('OFFLINE: serving from cache, writes go to the outbox', 'bad');
+      log('OFFLINE: serving from cache, writes go to the outbox', 'bad', 'No signal. Working from saved copies; your changes wait safely.');
     } else if (next === 'GOOD') {
-      log(`${prev} → GOOD: network-first, HD media, sync every 3s`, 'good');
+      log(`${prev} → GOOD: network-first, HD media, sync every 3s`, 'good', 'Signal is good again. Back to full quality.');
       prefetchedEpisode = false;
       void upgradeImages();
     }
@@ -278,10 +282,10 @@ function onStateChange(prev: NetState, next: NetState, pred: Prediction) {
       void flushOutbox();
     }
   } else {
-    if (next === 'DEGRADED') log('Slow responses detected: reacting now (media → 240p)', 'bad');
-    else if (next === 'OFFLINE') log('Requests failing: network lost', 'bad');
+    if (next === 'DEGRADED') log('Slow responses detected: reacting now (media → 240p)', 'bad', 'The app only now notices things are slow.');
+    else if (next === 'OFFLINE') log('Requests failing: network lost', 'bad', 'No signal, and nothing was prepared. Actions start failing.');
     else if (next === 'GOOD') {
-      log('Connection restored: reloading data', 'good');
+      log('Connection restored: reloading data', 'good', 'Signal is back. Reloading what failed.');
       void upgradeImages();
     }
   }
@@ -310,7 +314,7 @@ async function prefetch() {
   if (id !== runId) return;
   M.prefetched += n;
   bump();
-  log(`Prefetched ${n} assets: next feed page, report details, images`, 'act');
+  log(`Prefetched ${n} assets: next feed page, report details, images`, 'act', `Saved ${n} things you are likely to open next, while there is still signal.`);
 }
 
 function background(key: string, fn: () => Promise<void>) {
@@ -450,7 +454,8 @@ async function userAction(label: string, fn: () => Promise<Outcome>): Promise<Ou
     bump();
   }
   const verb = { ok: 'done', cached: 'served from cache', queued: 'saved to outbox', failed: 'FAILED' }[outcome];
-  log(`You: ${label} → ${verb} (${wait.toFixed(1)}s)`, outcome === 'failed' ? 'bad' : 'user');
+  const plainVerb = { ok: 'worked', cached: 'worked, using a saved copy', queued: 'kept safe on this device, sent later', failed: 'failed' }[outcome];
+  log(`You: ${label} → ${verb} (${wait.toFixed(1)}s)`, outcome === 'failed' ? 'bad' : 'user', `You tried to ${label}: ${plainVerb} (${wait.toFixed(1)}s).`);
   return outcome;
 }
 
@@ -563,7 +568,7 @@ async function flushOutbox() {
     flushing = false;
     await refreshOutboxCount();
   }
-  if (sent) log(`Outbox replayed: ${sent} report(s) synced, 0 lost`, 'good');
+  if (sent) log(`Outbox replayed: ${sent} report(s) synced, 0 lost`, 'good', `Sent ${sent} saved report(s). Nothing was lost.`);
 }
 
 export async function loadMore() {
@@ -597,7 +602,7 @@ export async function analyze() {
         result = (await res.json()) as AnalysisResult;
       } catch (e) {
         if (s.mode !== 'predictive') throw e;
-        log('Server unreachable: analysis moved to the Web Worker', 'act');
+        log('Server unreachable: analysis moved to the Web Worker', 'act', 'The server cannot be reached, so this device does the analysis itself.');
         result = await compute.runLocal(await localDataset());
       }
     }
@@ -711,6 +716,23 @@ export function setMode(mode: Mode) {
   policyEngine.reset();
   store.set({ mode, netState: 'GOOD', policy: policyFor('GOOD', mode) });
   log(mode === 'predictive' ? 'Mode → Predictive (WebPulse on)' : 'Mode → Reactive baseline (prediction off)', 'info');
+}
+
+/** One click from the hero: the tunnel scenario, predictive mode, scripted user, 2x speed. */
+export async function startDemo() {
+  if (S().bench.running) return;
+  if (S().mode !== 'predictive') setMode('predictive');
+  store.set({ scenarioId: 'tunnel', speed: 2, autoActions: true });
+  await startRun();
+}
+
+export function setView(view: View) {
+  try {
+    localStorage.setItem('webpulse-view', view);
+  } catch {
+    /* ignore */
+  }
+  store.set({ view });
 }
 
 export const setScenario = (scenarioId: string) => store.set({ scenarioId });

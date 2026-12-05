@@ -15,11 +15,13 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "idb": "^8.0.1"
+    "idb": "^8.0.1",
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.171.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
     "react": "^18.3.1",

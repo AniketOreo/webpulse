@@ -48,6 +48,8 @@ export interface LogEntry {
   id: number;
   t: number;
   text: string;
+  /** The same event in everyday words, for the Simple view. */
+  plain?: string;
   kind: 'info' | 'risk' | 'act' | 'bad' | 'good' | 'user';
 }
 
