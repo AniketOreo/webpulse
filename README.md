@@ -1,5 +1,7 @@
 # WebPulse: a predictive, network-aware web application
 
+**Live demo: https://webpulse-r09e.onrender.com** (free hosting: the first load after a quiet spell can take about a minute)
+
 Most web apps react to the network: the connection gets slow, then the app gets slow.
 **WebPulse predicts short-term connectivity problems and restructures how the app works before they happen.**
 
@@ -14,13 +16,13 @@ Built for the **SpectoV National Hackathon** problem statement *WebPulse: Predic
 
 | Metric | Reactive baseline | WebPulse (predictive) |
 |---|---|---|
-| Failed user actions | 7 | **0** |
-| Slowest 5% of actions (p95 wait) | 3.9 s | **0.6 s** |
-| Data uploaded | 63 KB | **15 KB** |
-| Warning before degradation | 0 s | **7 s** |
+| Failed user actions | 6 | **0** |
+| Slowest 5% of actions (p95 wait) | 4.0 s | **0.8 s** |
+| Data uploaded | 48 KB | **15 KB** |
+| Warning before degradation | 0 s | **5 s** |
 | Prediction precision | n/a | 100% |
 
-These numbers come from the app's own benchmark, run locally at 2× speed. Press **Run benchmark** to reproduce them on any deployment.
+These numbers come from the app's own benchmark, run against the live deployment at 2× speed. Press **Run benchmark** on the live site to reproduce them. Results vary a little between runs because the simulator adds random jitter and packet loss.
 
 ## What the app shows
 
