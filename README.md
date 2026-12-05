@@ -22,16 +22,35 @@ Built for the **SpectoV National Hackathon** problem statement *WebPulse: Predic
 | Warning before degradation | 0 s | **5 s** |
 | Prediction precision | n/a | 100% |
 
-These numbers come from the app's own benchmark, run against the live deployment at 2× speed. Press **Run benchmark** on the live site to reproduce them. Results vary a little between runs because the simulator adds random jitter and packet loss.
+These numbers come from the app's own benchmark, run against the live deployment at 2× speed. Press **Compare with a normal app** at the top of the live site (or **Run the test** in the results section) to reproduce them. Results vary a little between runs because the simulator adds random jitter and packet loss.
 
-## What the app shows
+## Try it in two minutes
 
-- **Network monitor:** live round-trip time with a dashed 15-second forecast, throughput, probe loss and `effectiveType`.
-- **Prediction:** probability of degradation in the next 15s, expected time until it happens, and the model's inputs.
-- **Adaptation policy:** what each of the 7 adaptation dimensions is doing right now.
-- **Adaptation log:** every decision the engine makes, with timestamps.
-- **FieldOps demo app:** a field-reporting app (feed with photos, report form with a 20 KB sensor log, analysis) that runs on the engine.
-- **Benchmark:** the same scenario run twice, reactive vs predictive, with the comparison charted.
+1. Open the live site and press **Watch it predict a drop →**. A "driving into a tunnel" scenario starts and the page scrolls to the live demo.
+2. Watch the step tracker move through **Watching → Trouble predicted → Weak signal → No signal → Back online**, and the banner say what the app is doing at each moment.
+3. While the signal is down, open a report or send one in **Try it yourself**. Reports WebPulse saved in advance still open, and a report you send waits safely on the device until the signal returns.
+4. Press **Compare with a normal app** to run the same situation twice and see the results side by side.
+5. Use the **Simple / Technical** switch in the top bar to change between everyday wording and the precise engineering terms.
+
+## What the page shows
+
+- **3D hero scene (Three.js):** your device, the server and the data travelling between them, driven by the live connection state. Packets slow down and change colour as the signal weakens, a protective shell appears around the device when WebPulse prepares for trouble, and blocks stack up for changes waiting to send. Hover the device or server for an explanation; click to jump to the related section.
+- **Live demo:** pick a situation, speed and mode (with WebPulse or as a normal app), then follow the step tracker and status banner.
+- **Connection chart:** live response time with the dashed 15-second forecast and the "too slow" line. Hover anywhere on the chart to read the exact value at that moment.
+- **Chance of trouble:** a gauge with the probability of a drop in the next 15 seconds and the expected time until it happens. Technical view shows the model's inputs and can reset what it has learned.
+- **This run so far:** warning time, failed actions, data saved, things saved in advance and changes waiting to send.
+- **What the app changes:** the 7 adaptation dimensions in plain words, with rows that differ from normal highlighted.
+- **What just happened:** every decision the engine makes, with a plain-English version of each entry.
+- **Try it yourself (FieldOps):** a field-reporting app (photo feed, report form with a 20 KB sensor log, hotspot analysis) that runs on the engine.
+- **Does it actually help?:** the same scenario run twice, normal app vs WebPulse, as side-by-side bars with a one-line summary.
+
+## Design and accessibility
+
+- **Two levels of wording.** Simple mode (the default) explains everything for non-technical readers; Technical mode shows exact states, metrics and algorithm names. The choice is remembered.
+- **Explanations on hover and focus.** Underlined terms show a short definition when hovered or reached with the keyboard.
+- **Clean, consistent visual system:** a light theme with the Geist typeface, thin dividers instead of heavy shadows, a single blue accent, colour-coded connection states (green, amber, red, grey) and aligned numbers.
+- **Accessible:** keyboard focus styles, a skip link, live regions for status changes, labelled controls and charts, and a reduced-motion mode that stops all animation, including the 3D scene.
+- **Responsive:** works from phone width up; the 3D scene loads separately so it never delays the rest of the page, and pauses when it is off screen or the tab is hidden. If WebGL is unavailable, the page shows a short note and everything else still works.
 
 ## How it works
 
@@ -115,11 +134,12 @@ client/src/pulse/  engine, simulator, monitor, predictor, policy, scenarios
 client/src/adapters/  cache, media, outbox, compression, compute router
 client/src/workers/   analysis Web Worker
 client/src/shared/    analysis code shared by the server and the worker
-client/src/ui/        dashboard components
+client/src/ui/        page sections, Simple/Technical wording, tooltips
+client/src/scene/     Three.js hero scene (model and renderer)
 client/public/sw.js   service worker
 ```
 
 ## Tech
 
-React 18, TypeScript, Vite, Express, Service Worker, Cache Storage, IndexedDB (`idb`), Web Workers,
+React 18, TypeScript, Vite, Express, Three.js, Service Worker, Cache Storage, IndexedDB (`idb`), Web Workers,
 CompressionStream, Network Information API. Nothing runs outside the browser and one Node process. There is no external API.
