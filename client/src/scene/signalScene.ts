@@ -220,7 +220,7 @@ export function createSignalSceneModel(spec: SignalSceneSpec = DEFAULT_SPEC): TH
       shell.scale.setScalar(0.9 + cur.shell * 0.1);
 
       for (let i = 0; i < n; i++) {
-        const u = (phases[i] + travel) % 1;
+        const u = (((phases[i] + travel) % 1) + 1) % 1;
         curve.getPoint(u, pos);
         pos.y += lanes[i];
         // packets thin out as the signal weakens; the ones near the ends fade first

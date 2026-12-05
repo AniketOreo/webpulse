@@ -95,7 +95,8 @@ export function mountScene(container: HTMLElement, opts: MountOptions): () => vo
       last = now;
       return;
     }
-    const dt = Math.min(0.05, (now - last) / 1000);
+    // rAF timestamps can be slightly earlier than performance.now() taken at mount
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     const input = opts.getInput();
     const reduced = reducedQuery.matches;
